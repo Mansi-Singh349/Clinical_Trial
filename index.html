@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>ClinicalAI v2 — Trial Data Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#060b14;--surface:#0d1526;--surface2:#111d33;--border:#1c2e4a;--border2:#243754;
+  --cyan:#00d4ff;--green:#10b981;--yellow:#f59e0b;--red:#ef4444;--purple:#7c3aed;
+  --text:#dde6f5;--muted:#5a7299;--muted2:#8aa3c4;
+  --font:'Outfit',sans-serif;--mono:'IBM Plex Mono',monospace;--r:10px;--rs:6px;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,.02) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.02) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 70% 50% at 15% 10%,rgba(0,212,255,.07) 0%,transparent 65%),radial-gradient(ellipse 50% 40% at 85% 90%,rgba(124,58,237,.06) 0%,transparent 65%);pointer-events:none;z-index:0}
+.shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh;position:relative;z-index:1}
+.sidebar{background:rgba(13,21,38,.96);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:auto}
+.main{overflow:auto}
+/* Sidebar */
+.logo{padding:22px 18px 16px;border-bottom:1px solid var(--border)}
+.logo-eye{font-family:var(--mono);font-size:9px;color:var(--cyan);letter-spacing:.2em;display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.logo-eye::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--cyan);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.logo-t{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.logo-s{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:2px}
+nav{padding:12px 0;flex:1}
+.ng-lbl{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.18em;padding:8px 18px 3px;text-transform:uppercase}
+.ni{display:flex;align-items:center;gap:9px;padding:8px 18px;cursor:pointer;font-size:13px;color:var(--muted2);transition:all .15s;border-left:2px solid transparent;font-weight:500;user-select:none}
+.ni:hover{color:var(--text);background:rgba(0,212,255,.04)}
+.ni.active{color:var(--cyan);border-left-color:var(--cyan);background:rgba(0,212,255,.07)}
+.nb{margin-left:auto;background:var(--red);color:#fff;font-size:9px;font-family:var(--mono);padding:1px 5px;border-radius:10px;min-width:18px;text-align:center}
+.nb.ok{background:var(--green)}
+.sf{padding:14px 18px;border-top:1px solid var(--border)}
+.avatar{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--purple),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--mono);flex-shrink:0;color:#000}
+/* Topbar */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:15px 26px;border-bottom:1px solid var(--border);background:rgba(6,11,20,.88);backdrop-filter:blur(16px);position:sticky;top:0;z-index:20}
+.pg-t{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.pg-s{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+.sys-ok{display:flex;align-items:center;gap:6px;padding:5px 12px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:20px}
+.sys-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+/* Sections */
+.section{display:none;padding:24px;animation:fu .3s ease}
+.section.active{display:block}
+@keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.sh{margin-bottom:20px}
+.sh-t{font-size:19px;font-weight:700;letter-spacing:-.01em}
+.sh-d{font-size:12px;color:var(--muted);margin-top:3px}
+.cov-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.ct{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:20px;font-size:10px;font-family:var(--mono);font-weight:600;border:1px solid}
+.ct.s{background:rgba(16,185,129,.1);color:var(--green);border-color:rgba(16,185,129,.3)}
+.ct.p{background:rgba(245,158,11,.1);color:var(--yellow);border-color:rgba(245,158,11,.3)}
+/* Stat cards */
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:13px;margin-bottom:22px}
+.sc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:17px;position:relative;overflow:hidden;transition:transform .2s}
+.sc:hover{transform:translateY(-2px)}
+.sc::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px}
+.sc.cc::after{background:linear-gradient(90deg,transparent,var(--cyan),transparent)}
+.sc.cg::after{background:linear-gradient(90deg,transparent,var(--green),transparent)}
+.sc.cr::after{background:linear-gradient(90deg,transparent,var(--red),transparent)}
+.sc.cy::after{background:linear-gradient(90deg,transparent,var(--yellow),transparent)}
+.sc.cp::after{background:linear-gradient(90deg,transparent,var(--purple),transparent)}
+.sl{font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.sv{font-size:28px;font-weight:700;font-family:var(--mono);margin:5px 0 2px;line-height:1}
+.cc .sv{color:var(--cyan)}.cg .sv{color:var(--green)}.cr .sv{color:var(--red)}.cy .sv{color:var(--yellow)}.cp .sv{color:var(--purple)}
+.sh2{font-size:10px;color:var(--muted)}
+/* Cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);margin-bottom:16px;overflow:hidden}
+.ch{display:flex;align-items:center;justify-content:space-between;padding:13px 17px;border-bottom:1px solid var(--border);gap:10px}
+.ct2{font-size:12px;font-weight:600;font-family:var(--mono);letter-spacing:.04em}
+.cb{padding:17px}
+.tag{font-size:9px;font-family:var(--mono);padding:2px 7px;border-radius:4px;white-space:nowrap}
+.tag.c{background:rgba(0,212,255,.1);color:var(--cyan);border:1px solid rgba(0,212,255,.2)}
+.tag.g{background:rgba(16,185,129,.1);color:var(--green);border:1px solid rgba(16,185,129,.2)}
+.tag.r{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+.tag.y{background:rgba(245,158,11,.1);color:var(--yellow);border:1px solid rgba(245,158,11,.2)}
+/* Forms */
+.fl{display:block;font-size:10px;font-family:var(--mono);color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+textarea,input[type=text],input[type=number],select{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--rs);color:var(--text);font-family:var(--mono);font-size:12px;padding:9px 11px;outline:none;transition:border-color .2s,box-shadow .2s}
+textarea{resize:vertical}
+textarea:focus,input:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,212,255,.1)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-bottom:13px}
+.fg{margin-bottom:13px}
+/* Upload */
+.dz{border:2px dashed var(--border2);border-radius:var(--r);padding:28px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface2)}
+.dz:hover,.dz.over{border-color:var(--cyan);background:rgba(0,212,255,.04)}
+.di{font-size:26px;margin-bottom:8px}
+.dt{font-size:13px;font-weight:500;margin-bottom:3px}
+.ds{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.utabs{display:flex;border:1px solid var(--border);border-radius:var(--rs);overflow:hidden;margin-bottom:13px}
+.utab{flex:1;padding:8px;text-align:center;font-size:11px;font-weight:600;font-family:var(--mono);cursor:pointer;transition:all .2s;color:var(--muted)}
+.utab.active{background:rgba(0,212,255,.1);color:var(--cyan)}
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 17px;border-radius:var(--rs);font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:var(--font);white-space:nowrap}
+.bp{background:var(--cyan);color:#000}
+.bp:hover{background:#00bde8;transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,212,255,.3)}
+.bg{background:rgba(255,255,255,.05);color:var(--text);border:1px solid var(--border2)}
+.bg:hover{background:rgba(255,255,255,.09)}
+.btn-sm{padding:5px 10px;font-size:10px}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none!important}
+.br{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:13px}
+/* Confidence */
+.cblock{background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:13px;margin-top:11px}
+.cbt{font-size:9px;font-family:var(--mono);color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:9px}
+.crow{display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.clbl{font-size:11px;font-family:var(--mono);color:var(--muted2);width:85px;flex-shrink:0}
+.cbw{flex:1;background:rgba(255,255,255,.05);border-radius:20px;height:6px;overflow:hidden}
+.cbar{height:100%;border-radius:20px;transition:width .9s ease}
+.cbar.hi{background:var(--green)}.cbar.me{background:var(--yellow)}.cbar.lo{background:var(--red)}
+.cv{font-size:10px;font-family:var(--mono);width:32px;text-align:right;flex-shrink:0}
+/* Snippets */
+.sw{position:relative;display:inline-block;cursor:help}
+.si{color:var(--cyan);font-size:10px;border-bottom:1px dashed var(--cyan);font-family:var(--mono)}
+.stip{display:none;position:absolute;bottom:calc(100%+5px);left:0;background:#0d1e38;border:1px solid var(--border2);border-radius:var(--rs);padding:7px 9px;font-size:10px;font-family:var(--mono);color:var(--muted2);white-space:pre-wrap;max-width:300px;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.5);word-break:break-word}
+.sw:hover .stip{display:block}
+/* Alerts */
+.al{display:flex;flex-direction:column;gap:7px}
+.ai{display:flex;align-items:flex-start;gap:11px;padding:11px 13px;border-radius:var(--rs);border:1px solid;transition:opacity .2s}
+.ai.High{background:rgba(239,68,68,.06);border-color:rgba(239,68,68,.18)}
+.ai.Medium{background:rgba(245,158,11,.06);border-color:rgba(245,158,11,.18)}
+.ai.Low{background:rgba(16,185,129,.06);border-color:rgba(16,185,129,.18)}
+.adot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.High .adot{background:var(--red)}.Medium .adot{background:var(--yellow)}.Low .adot{background:var(--green)}
+.ab{flex:1;min-width:0}
+.am{display:flex;align-items:center;gap:7px;margin-bottom:2px;flex-wrap:wrap}
+.atype{font-size:9px;font-family:var(--mono);padding:1px 5px;border-radius:3px;background:rgba(255,255,255,.06);color:var(--muted2)}
+.gcpref{font-size:9px;font-family:var(--mono);color:var(--cyan);background:rgba(0,212,255,.08);padding:1px 5px;border-radius:3px}
+.amsg{font-size:12px;font-weight:500;margin-bottom:2px}
+.arule{font-size:10px;color:var(--muted);font-family:var(--mono)}
+.atm{font-size:10px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+.sp{display:inline-flex;padding:2px 7px;border-radius:20px;font-size:9px;font-family:var(--mono);font-weight:700;flex-shrink:0}
+.sp.High{background:rgba(239,68,68,.15);color:var(--red)}
+.sp.Medium{background:rgba(245,158,11,.15);color:var(--yellow)}
+.sp.Low{background:rgba(16,185,129,.15);color:var(--green)}
+/* Table */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;text-align:left;padding:8px 11px;border-bottom:1px solid var(--border)}
+td{padding:8px 11px;border-bottom:1px solid rgba(28,46,74,.45);font-family:var(--mono);color:var(--text)}
+tr:hover td{background:rgba(0,212,255,.02)}
+.bd{display:inline-block;padding:2px 6px;border-radius:4px;font-size:9px;font-family:var(--mono);font-weight:700}
+.bg2{background:rgba(16,185,129,.12);color:var(--green)}
+.br2{background:rgba(239,68,68,.12);color:var(--red)}
+.by{background:rgba(245,158,11,.12);color:var(--yellow)}
+.bc{background:rgba(0,212,255,.1);color:var(--cyan)}
+.bp2{background:rgba(124,58,237,.12);color:var(--purple)}
+.ec{cursor:pointer;border-bottom:1px dashed var(--muted)}
+.ec:hover{color:var(--cyan);border-bottom-color:var(--cyan)}
+/* Audit */
+.ait{display:flex;gap:13px;padding:9px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.atm2{font-size:10px;font-family:var(--mono);color:var(--muted);width:125px;flex-shrink:0;margin-top:2px}
+.aact{font-size:12px;font-weight:500}
+.aba{display:flex;align-items:center;gap:7px;margin-top:3px;font-size:10px;font-family:var(--mono)}
+.abb{color:var(--red);text-decoration:line-through;opacity:.8}
+.aba2{color:var(--green)}
+.areason{font-size:10px;color:var(--muted);margin-top:2px;font-style:italic}
+/* PHI */
+.ph-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:11px}
+.phi{background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:var(--rs);padding:7px 11px;font-size:11px;font-family:var(--mono)}
+.phi-t{color:var(--red);font-weight:700;font-size:9px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.phi-v{color:var(--muted2)}
+.phi-s{color:var(--muted);font-size:9px;margin-top:2px;font-style:italic}
+/* Risk */
+.rr{width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:var(--mono);border:3px solid;flex-shrink:0}
+.rr.Low{border-color:var(--green);color:var(--green);background:rgba(16,185,129,.08)}
+.rr.Medium{border-color:var(--yellow);color:var(--yellow);background:rgba(245,158,11,.08)}
+.rr.High{border-color:var(--red);color:var(--red);background:rgba(239,68,68,.08);animation:rp 1.2s infinite alternate}
+@keyframes rp{to{box-shadow:0 0 20px rgba(239,68,68,.4)}}
+/* Proto */
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:14px}
+.pb{background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:13px}
+.pbt{font-size:9px;font-family:var(--mono);color:var(--cyan);letter-spacing:.13em;text-transform:uppercase;margin-bottom:9px;display:flex;align-items:center;gap:6px}
+.pl{list-style:none}
+.pl li{font-size:11px;padding:3px 0;border-bottom:1px solid rgba(28,46,74,.5);color:var(--text);display:flex;align-items:flex-start;gap:4px}
+.pl li::before{content:'›';color:var(--cyan);font-weight:700;flex-shrink:0}
+.pl li:last-child{border-bottom:none}
+.phase-t{display:inline-block;background:linear-gradient(135deg,var(--purple),var(--cyan));color:#000;font-weight:700;font-family:var(--mono);font-size:11px;padding:3px 11px;border-radius:5px}
+/* Micro-lesson */
+.les{background:rgba(0,212,255,.04);border:1px solid rgba(0,212,255,.14);border-radius:var(--rs);padding:11px 13px;margin-top:11px;cursor:pointer;user-select:none}
+.lesh{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:600;color:var(--cyan)}
+.lesb{font-size:11px;color:var(--muted2);margin-top:7px;line-height:1.7;display:none}
+.lesb.open{display:block}
+.lesr{display:inline-block;margin-top:5px;font-size:10px;font-family:var(--mono);color:var(--cyan);border-bottom:1px solid}
+/* Tabs */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:16px}
+.tab{padding:8px 15px;font-size:11px;font-weight:600;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;transition:all .15s;font-family:var(--mono)}
+.tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+/* Export */
+.er{display:flex;align-items:center;justify-content:space-between;padding:10px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);margin-bottom:7px}
+.ef{font-family:var(--mono);font-size:12px;font-weight:600}
+.ed{font-size:11px;color:var(--muted);margin-top:2px}
+/* Empty */
+.empty{text-align:center;padding:36px 20px;color:var(--muted);font-family:var(--mono);font-size:12px}
+.ei{font-size:26px;margin-bottom:9px}
+/* Toast */
+#tw{position:fixed;bottom:18px;right:18px;z-index:999;display:flex;flex-direction:column;gap:7px}
+.toast{padding:9px 14px;border-radius:var(--rs);font-size:12px;font-weight:500;border:1px solid;animation:ti .25s ease;display:flex;align-items:center;gap:7px;backdrop-filter:blur(12px)}
+@keyframes ti{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.toast.s{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.3);color:var(--green)}
+.toast.e{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.3);color:var(--red)}
+.toast.i{background:rgba(0,212,255,.1);border-color:rgba(0,212,255,.25);color:var(--cyan)}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+@media(max-width:800px){.shell{grid-template-columns:1fr}.sidebar{display:none}.fr,.pg{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="tw"></div>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-eye">ClinicalAI v2</div>
+    <div class="logo-t">Trial Platform</div>
+    <div class="logo-s">5/6 Problems Addressed</div>
+  </div>
+  <nav>
+    <div class="ng-lbl">Overview</div>
+    <div class="ni active" onclick="goto('dashboard')">⬡ Dashboard</div>
+    <div class="ng-lbl">Data Input — P1</div>
+    <div class="ni" onclick="goto('protocol')">⬚ Protocol Reader</div>
+    <div class="ni" onclick="goto('patient')">⬜ Patient Upload</div>
+    <div class="ng-lbl">Analysis — P2</div>
+    <div class="ni" onclick="goto('data')">◈ Structured Data</div>
+    <div class="ni" onclick="goto('alerts')">◉ Alerts <span class="nb ok" id="nb-a">0</span></div>
+    <div class="ng-lbl">Security — P3</div>
+    <div class="ni" onclick="goto('security')">◎ Security Logs</div>
+    <div class="ni" onclick="goto('risk')">◐ Risk Monitor</div>
+    <div class="ng-lbl">Compliance — P5</div>
+    <div class="ni" onclick="goto('audit')">▣ Audit Trail</div>
+    <div class="ni" onclick="goto('export')">↑ SDTM Export</div>
+  </nav>
+  <div class="sf">
+    <div style="display:flex;align-items:center;gap:9px">
+      <div class="avatar">DR</div>
+      <div><div style="font-size:13px;font-weight:600">Dr. Research</div><div style="font-size:10px;color:var(--muted);font-family:var(--mono)">ADMIN · ICH E6</div></div>
+    </div>
+    <div style="margin-top:10px;padding:7px 10px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:var(--rs);font-size:10px;font-family:var(--mono);color:var(--green)">✅ 5/6 Problems Solved</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+<div class="topbar">
+  <div>
+    <div class="pg-t" id="pg-t">Dashboard</div>
+    <div class="pg-s" id="pg-s">Clinical trial overview · <span id="clk">—</span></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="sys-ok"><div class="sys-dot"></div><span style="font-family:var(--mono);font-size:10px;color:var(--green)">ONLINE</span></div>
+    <button class="btn bg btn-sm" onclick="refreshAll()">↻ Refresh</button>
+  </div>
+</div>
+
+<!-- ═══ DASHBOARD ═══ -->
+<div class="section active" id="sec-dashboard">
+  <div class="sh"><div class="sh-t">Dashboard</div><div class="sh-d">Real-time overview across all trial modules</div></div>
+  <div class="sg">
+    <div class="sc cc"><div class="sl">Patients</div><div class="sv" id="st-p">—</div><div class="sh2">Enrolled</div></div>
+    <div class="sc cg"><div class="sl">Protocols</div><div class="sv" id="st-pr">—</div><div class="sh2">Parsed</div></div>
+    <div class="sc cr"><div class="sl">Active Alerts</div><div class="sv" id="st-a">—</div><div class="sh2">Unresolved</div></div>
+    <div class="sc cy"><div class="sl">High Severity</div><div class="sv" id="st-h">—</div><div class="sh2">Critical</div></div>
+    <div class="sc cp"><div class="sl">Audit Entries</div><div class="sv" id="st-au">—</div><div class="sh2">GCP records</div></div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><div class="ct2">📋 Problem Coverage Matrix</div><div class="tag c">HACKATHON SCOPE</div></div>
+    <div class="cb">
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:9px">
+        <div class="er"><div><div class="ef">P1 · Manual Data Capture</div><div class="ed">PDF upload + text extraction</div></div><span class="bd bg2">✓ SOLVED</span></div>
+        <div class="er"><div><div class="ef">P2 · Real-time Quality</div><div class="ed">Validation + GCP references</div></div><span class="bd bg2">✓ SOLVED</span></div>
+        <div class="er"><div><div class="ef">P3 · Fragmented Systems</div><div class="ed">SDTM CSV export for EDC</div></div><span class="bd by">~ PARTIAL</span></div>
+        <div class="er"><div><div class="ef">P4 · Protocol Complexity</div><div class="ed">Protocol-linked rules & hints</div></div><span class="bd bg2">✓ SOLVED</span></div>
+        <div class="er"><div><div class="ef">P5 · GCP Auditability</div><div class="ed">Before/after audit trail</div></div><span class="bd bg2">✓ SOLVED</span></div>
+        <div class="er"><div><div class="ef">P6 · AI Transparency</div><div class="ed">Confidence + snippets + lessons</div></div><span class="bd bg2">✓ SOLVED</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:15px">
+    <div class="card">
+      <div class="ch"><div class="ct2">⚡ Recent Alerts</div><button class="btn bg btn-sm" onclick="goto('alerts')">View All →</button></div>
+      <div class="cb"><div id="dash-al"><div class="empty"><div class="ei">🔔</div>No alerts</div></div></div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct2">🔐 Recent Activity</div><button class="btn bg btn-sm" onclick="goto('security')">View Logs →</button></div>
+      <div class="cb"><div id="dash-lg"><div class="empty"><div class="ei">📋</div>No activity</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PROTOCOL READER ═══ -->
+<div class="section" id="sec-protocol">
+  <div class="sh">
+    <div class="sh-t">Protocol Reader</div>
+    <div class="sh-d">Upload PDF or paste text — AI extracts trial config with confidence scores</div>
+    <div class="cov-row"><span class="ct s">✓ P1 · PDF Upload</span><span class="ct s">✓ P4 · Protocol Parsing</span><span class="ct s">✓ P6 · Confidence Scores</span></div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:17px">
+    <div>
+      <div class="card">
+        <div class="ch"><div class="ct2">📄 Input</div><div class="tag c">AI-PARSED</div></div>
+        <div class="cb">
+          <div class="fg"><label class="fl">Analyst ID</label><input type="text" id="proto-user" value="analyst"></div>
+          <div class="utabs">
+            <div class="utab active" onclick="swTab('proto','text',this)">📝 Paste Text</div>
+            <div class="utab" onclick="swTab('proto','file',this)">📎 Upload PDF / TXT</div>
+          </div>
+          <div id="proto-tp"><textarea id="proto-txt" rows="10" placeholder="Paste protocol here… or click Load Sample"></textarea></div>
+          <div id="proto-fp" style="display:none">
+            <div class="dz" id="proto-dz" onclick="document.getElementById('proto-fi').click()" ondragover="dov(event,'proto-dz')" ondrop="dof(event,'proto-fi','proto-dz')">
+              <div class="di">📄</div><div class="dt">Drop PDF / TXT or click</div><div class="ds" id="proto-fn">Supports: .pdf .txt</div>
+            </div>
+            <input type="file" style="display:none" id="proto-fi" accept=".pdf,.txt" onchange="fc('proto-fi','proto-fn')">
+          </div>
+          <div class="br">
+            <button class="btn bp" id="proto-btn" onclick="uploadProtocol()">▶ Parse Protocol</button>
+            <button class="btn bg btn-sm" onclick="sampleProto()">Load Sample</button>
+          </div>
+        </div>
+      </div>
+      <div class="les" onclick="tgl('les-proto')">
+        <div class="lesh">📚 GCP Lesson: Why Protocol Parsing Matters</div>
+        <div class="lesb" id="les-proto">
+          Under <strong>ICH E6(R2)</strong>, the protocol is the binding document for all trial conduct. Misinterpretation of inclusion/exclusion criteria causes protocol deviations — one of the most common GCP inspection findings in India (CDSCO 2020–2024).<br><br>
+          AI parsing extracts eligibility rules into structured form so site staff see unambiguous checklists, reducing deviations at screening.
+          <span class="lesr">Ref: ICH E6(R2) §6 · CDSCO CT Rules 2019 Rule 28</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card" id="proto-rc" style="display:none">
+        <div class="ch"><div class="ct2">✅ Extracted Config</div><div id="proto-ph"></div></div>
+        <div class="cb">
+          <div id="proto-ttl" style="font-size:15px;font-weight:700;margin-bottom:13px"></div>
+          <div class="cblock"><div class="cbt">🎯 Extraction Confidence (P6)</div><div id="proto-cb"></div></div>
+          <div class="pg" id="proto-crit"></div>
+        </div>
+      </div>
+      <div class="card" id="proto-ep" style="display:none">
+        <div class="ch"><div class="ct2">🎯 Trial Endpoints</div><div class="tag g">PROTOCOL-LINKED</div></div>
+        <div class="cb"><ul class="pl" id="proto-epl"></ul></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ PATIENT UPLOAD ═══ -->
+<div class="section" id="sec-patient">
+  <div class="sh">
+    <div class="sh-t">Patient Data Upload</div>
+    <div class="sh-d">PDF/text → PHI redaction → structured extraction → real-time validation</div>
+    <div class="cov-row"><span class="ct s">✓ P1 · PDF Upload</span><span class="ct s">✓ P2 · Inconsistencies</span><span class="ct s">✓ P4 · Protocol Rules</span><span class="ct s">✓ P6 · Confidence</span></div>
+  </div>
+  <div style="display:grid;grid-template-columns:5fr 7fr;gap:17px">
+    <div>
+      <div class="card">
+        <div class="ch"><div class="ct2">👤 Patient Input</div><div class="tag r">PHI-SCAN</div></div>
+        <div class="cb">
+          <div class="fg"><label class="fl">Submitting User</label><input type="text" id="pat-user" value="nurse_1"></div>
+          <div class="utabs">
+            <div class="utab active" onclick="swTab('pat','text',this)">📝 Paste Text</div>
+            <div class="utab" onclick="swTab('pat','file',this)">📎 Upload PDF / TXT</div>
+          </div>
+          <div id="pat-tp"><textarea id="pat-txt" rows="9" placeholder="Patient ID: PT-001&#10;Age: 45&#10;Blood Pressure: 140/90&#10;Drug: CardioShield&#10;Dosage: 100"></textarea></div>
+          <div id="pat-fp" style="display:none">
+            <div class="dz" id="pat-dz" onclick="document.getElementById('pat-fi').click()" ondragover="dov(event,'pat-dz')" ondrop="dof(event,'pat-fi','pat-dz')">
+              <div class="di">📋</div><div class="dt">Drop CRF / lab report</div><div class="ds" id="pat-fn">Supports: .pdf .txt</div>
+            </div>
+            <input type="file" style="display:none" id="pat-fi" accept=".pdf,.txt" onchange="fc('pat-fi','pat-fn')">
+          </div>
+          <div class="br">
+            <button class="btn bp" id="pat-btn" onclick="uploadPatient()">▶ Process Record</button>
+            <button class="btn bg btn-sm" onclick="samplePat('ok')">✓ Valid</button>
+            <button class="btn bg btn-sm" onclick="samplePat('bad')">⚠ Bad</button>
+          </div>
+        </div>
+      </div>
+      <div class="les" onclick="tgl('les-phi')">
+        <div class="lesh">📚 GCP Lesson: PHI &amp; 21 CFR Part 11</div>
+        <div class="lesb" id="les-phi">
+          Under <strong>Schedule Y (India)</strong> and <strong>CDSCO CT Rules 2019</strong>, patient identifying information must not appear in trial data sent to sponsors. PHI exposure during EDC entry is a GCP violation.<br><br>
+          <strong>21 CFR Part 11</strong> (adopted by India for e-records) requires electronic records be trustworthy and reliable. Redaction before storage satisfies data protection without disrupting workflow.
+          <span class="lesr">Ref: CDSCO CT Rules 2019 Rule 28(4) · PDPB 2023</span>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:13px">
+      <div class="card" id="phi-c" style="display:none">
+        <div class="ch"><div class="ct2">🚨 PHI Detected &amp; Redacted</div><span class="sp High">HIGH RISK</span></div>
+        <div class="cb"><div class="ph-grid" id="phi-items"></div></div>
+      </div>
+      <div class="card" id="fld-c" style="display:none">
+        <div class="ch"><div class="ct2">📊 Extracted Fields</div><div class="tag c">AI STRUCTURED</div></div>
+        <div class="cb">
+          <div class="cblock" style="margin-bottom:13px"><div class="cbt">🎯 Field Confidence (P6) — hover for source</div><div id="pat-cb"></div></div>
+          <table><tbody id="fld-tb"></tbody></table>
+        </div>
+      </div>
+      <div class="card" id="iss-c" style="display:none">
+        <div class="ch"><div class="ct2">⚠️ Data Inconsistencies</div><div class="tag y">GCP-LINKED</div></div>
+        <div class="cb"><div class="al" id="iss-list"></div></div>
+      </div>
+      <div class="card" id="red-c" style="display:none">
+        <div class="ch"><div class="ct2">🔒 Redacted Output</div><div class="tag g">PHI REMOVED</div></div>
+        <div class="cb"><pre id="red-pre" style="font-family:var(--mono);font-size:11px;white-space:pre-wrap;background:var(--surface2);padding:11px;border-radius:6px;border:1px solid var(--border);max-height:190px;overflow:auto"></pre></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ STRUCTURED DATA ═══ -->
+<div class="section" id="sec-data">
+  <div class="sh">
+    <div class="sh-t">Structured Patient Data</div>
+    <div class="sh-d">Click any cell to edit — all changes logged to audit trail (P5 · GCP)</div>
+    <div class="cov-row"><span class="ct s">✓ P2 · Data Quality</span><span class="ct s">✓ P5 · Inline Edit + Audit</span></div>
+  </div>
+  <div class="card">
+    <div class="ch"><div class="ct2">📋 Patient Records</div><button class="btn bg btn-sm" onclick="loadData()">↻ Refresh</button></div>
+    <div class="cb">
+      <div class="tw">
+        <table>
+          <thead><tr><th>#</th><th>Patient ID</th><th>Age ✏</th><th>BP ✏</th><th>Drug ✏</th><th>Dosage ✏</th><th>Source</th><th>Confidence</th><th>Uploaded</th></tr></thead>
+          <tbody id="data-tb"><tr><td colspan="9" class="empty">No records yet</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <!-- Edit Modal -->
+  <div id="emod" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;align-items:center;justify-content:center">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:22px;width:370px">
+      <div style="font-size:15px;font-weight:700;margin-bottom:15px">✏️ Edit — <span id="emod-f"></span></div>
+      <div class="fg"><label class="fl">New Value</label><input type="text" id="emod-v"></div>
+      <div class="fg"><label class="fl">Reason for Change (GCP Required)</label><textarea id="emod-r" rows="3" placeholder="e.g. Transcription error corrected after source document review"></textarea></div>
+      <div class="fg"><label class="fl">Your Username</label><input type="text" id="emod-u" value="editor"></div>
+      <div class="br"><button class="btn bp" onclick="submitEdit()">Save &amp; Audit</button><button class="btn bg" onclick="closeEdit()">Cancel</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ ALERTS ═══ -->
+<div class="section" id="sec-alerts">
+  <div class="sh">
+    <div class="sh-t">Alerts Panel</div>
+    <div class="sh-d">PHI, inconsistencies and security warnings with GCP references</div>
+    <div class="cov-row"><span class="ct s">✓ P2 · Real-time Quality</span><span class="ct s">✓ P4 · Protocol Rules</span></div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="filtA('all',this)">All</div>
+    <div class="tab" onclick="filtA('PHI',this)">PHI</div>
+    <div class="tab" onclick="filtA('Inconsistency',this)">Inconsistencies</div>
+    <div class="tab" onclick="filtA('Security',this)">Security</div>
+  </div>
+  <div class="al" id="al-list"><div class="empty"><div class="ei">✅</div>No alerts</div></div>
+</div>
+
+<!-- ═══ SECURITY ═══ -->
+<div class="section" id="sec-security">
+  <div class="sh"><div class="sh-t">Security Logs</div><div class="sh-d">Every action timestamped with risk classification</div></div>
+  <div class="card">
+    <div class="ch"><div class="ct2">🛡️ Access Log</div><button class="btn bg btn-sm" onclick="loadSec()">↻ Refresh</button></div>
+    <div class="cb">
+      <div class="tw">
+        <table>
+          <thead><tr><th>User</th><th>Action</th><th>IP</th><th>Time</th><th>Risk</th></tr></thead>
+          <tbody id="sec-tb"><tr><td colspan="5" class="empty">No activity</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ RISK ═══ -->
+<div class="section" id="sec-risk">
+  <div class="sh"><div class="sh-t">Risk Monitor</div><div class="sh-d">Real-time user risk scoring based on access patterns</div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:17px">
+    <div class="card">
+      <div class="ch"><div class="ct2">🎯 Risk Lookup</div></div>
+      <div class="cb">
+        <div class="fg"><label class="fl">Username</label><input type="text" id="risk-u" value="analyst"></div>
+        <button class="btn bp" onclick="checkRisk()">Check Risk Score</button>
+        <div id="risk-res" style="display:none;margin-top:15px">
+          <div style="display:flex;align-items:center;gap:18px;padding:16px;background:var(--surface2);border-radius:var(--rs);border:1px solid var(--border)">
+            <div class="rr" id="risk-rng">—</div>
+            <div>
+              <div style="font-size:10px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.1em">Risk Level</div>
+              <div style="font-size:22px;font-weight:700;margin:3px 0" id="risk-v">—</div>
+              <div style="font-size:11px;color:var(--muted)" id="risk-s">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><div class="ct2">📊 Scoring Rules</div></div>
+      <div class="cb" style="display:flex;flex-direction:column;gap:9px">
+        <div style="padding:11px;background:rgba(16,185,129,.07);border-radius:6px;border:1px solid rgba(16,185,129,.2)"><div style="font-weight:700;color:var(--green);font-family:var(--mono)">LOW</div><div style="font-size:11px;color:var(--muted);margin-top:3px">&lt; 7 actions / 10 min</div></div>
+        <div style="padding:11px;background:rgba(245,158,11,.07);border-radius:6px;border:1px solid rgba(245,158,11,.2)"><div style="font-weight:700;color:var(--yellow);font-family:var(--mono)">MEDIUM</div><div style="font-size:11px;color:var(--muted);margin-top:3px">7 – 14 actions / 10 min</div></div>
+        <div style="padding:11px;background:rgba(239,68,68,.07);border-radius:6px;border:1px solid rgba(239,68,68,.2)"><div style="font-weight:700;color:var(--red);font-family:var(--mono)">HIGH</div><div style="font-size:11px;color:var(--muted);margin-top:3px">≥ 15 actions → auto alert</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ AUDIT TRAIL ═══ -->
+<div class="section" id="sec-audit">
+  <div class="sh">
+    <div class="sh-t">Audit Trail</div>
+    <div class="sh-d">Full before/after record of every change — GCP inspection-ready (P5)</div>
+    <div class="cov-row"><span class="ct s">✓ P5 · GCP Auditability · ICH E6(R2) §5.5.3</span></div>
+  </div>
+  <div class="les" onclick="tgl('les-audit')" style="margin-bottom:15px">
+    <div class="lesh">📚 GCP Lesson: Why Audit Trails Are Required</div>
+    <div class="lesb" id="les-audit">
+      <strong>ICH E6(R2) §5.5.3</strong> requires any change to electronic data retain the original value, record who changed it, when, and why. The "why" is frequently missing in Indian sites and cited during CDSCO/FDA inspections.<br><br>
+      This audit trail satisfies <strong>21 CFR Part 11 §11.10(e)</strong> — chronological documentation of system access and data changes. Auditors can review remotely without database access.
+      <span class="lesr">Ref: ICH E6(R2) §5.5.3 · 21 CFR §11.10(e)</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ch"><div class="ct2">▣ Change Log</div><button class="btn bg btn-sm" onclick="loadAudit()">↻ Refresh</button></div>
+    <div class="cb" id="audit-list"><div class="empty"><div class="ei">▣</div>No audit entries yet</div></div>
+  </div>
+</div>
+
+<!-- ═══ SDTM EXPORT ═══ -->
+<div class="section" id="sec-export">
+  <div class="sh">
+    <div class="sh-t">SDTM Export</div>
+    <div class="sh-d">Export structured data in CDISC SDTM-like format for EDC import</div>
+    <div class="cov-row"><span class="ct p">~ P3 · Partial — SDTM CSV only</span></div>
+  </div>
+  <div class="les" onclick="tgl('les-sdtm')" style="margin-bottom:15px">
+    <div class="lesh">📚 GCP Lesson: CDISC &amp; SDTM in Indian Submissions</div>
+    <div class="lesb" id="les-sdtm">
+      <strong>CDISC SDTM</strong> (Study Data Tabulation Model) is the FDA-mandated format for NDA/BLA submissions. CDSCO is progressively aligning with CDISC for New Drug Applications in India.<br><br>
+      The export maps: Patient ID → USUBJID · Age → AGE · BP → VSORRES · Drug → EXTRT · Dosage → EXDOSE, covering DM, VS, and EX domains.
+      <span class="lesr">Ref: CDISC SDTM v1.7 · FDA Study Data Standards · CDSCO NDA Guidelines 2022</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ch"><div class="ct2">⬇ Available Exports</div></div>
+    <div class="cb">
+      <div class="er"><div><div class="ef">SDTM-like CSV</div><div class="ed">Mapped: USUBJID · AGE · SEX · VSORRES · EXTRT · EXDOSE · VISIT · SITEID</div></div><a href="/export/sdtm.csv" class="btn bp btn-sm" download>⬇ Download</a></div>
+      <div class="er" style="opacity:.45"><div><div class="ef">SAS XPT (future)</div><div class="ed">FDA submission format — planned v3</div></div><button class="btn bg btn-sm" disabled>Coming Soon</button></div>
+      <div class="er" style="opacity:.45"><div><div class="ef">EDC API Push (future)</div><div class="ed">Medidata Rave / Veeva Vault integration</div></div><button class="btn bg btn-sm" disabled>Coming Soon</button></div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────
+let allAlerts=[], editSt={};
+const meta={
+  dashboard:{t:'Dashboard',s:'Real-time trial overview'},
+  protocol:{t:'Protocol Reader',s:'P1·P4·P6 — PDF upload, parsing & confidence'},
+  patient:{t:'Patient Upload',s:'P1·P2·P4·P6 — PHI detection & structuring'},
+  data:{t:'Structured Data',s:'P2·P5 — Records with inline editing & audit'},
+  alerts:{t:'Alerts Panel',s:'P2·P4 — Inconsistencies with GCP references'},
+  security:{t:'Security Logs',s:'Security monitoring & anomaly detection'},
+  risk:{t:'Risk Monitor',s:'Real-time user risk scoring'},
+  audit:{t:'Audit Trail',s:'P5 — GCP-ready before/after change log'},
+  export:{t:'SDTM Export',s:'P3 partial — CDISC-like CSV export'},
+};
+
+// ── Nav ────────────────────────────────────────────────
+function goto(p){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  const s=document.getElementById('sec-'+p); if(s) s.classList.add('active');
+  document.querySelectorAll('.ni').forEach(n=>{ if(n.getAttribute('onclick')===`goto('${p}')`) n.classList.add('active'); });
+  const m=meta[p]||{t:p,s:''};
+  document.getElementById('pg-t').textContent=m.t;
+  document.getElementById('pg-s').innerHTML=m.s+' · <span id="clk">'+new Date().toLocaleTimeString('en-IN')+'</span>';
+  if(p==='dashboard') loadDash();
+  if(p==='data') loadData();
+  if(p==='alerts') loadAlerts();
+  if(p==='security') loadSec();
+  if(p==='audit') loadAudit();
+}
+
+// ── Toast ──────────────────────────────────────────────
+function toast(msg,t='i'){
+  const el=document.createElement('div');
+  el.className=`toast ${t}`;
+  el.innerHTML=`<span>${t==='s'?'✓':t==='e'?'✗':'ℹ'}</span>${msg}`;
+  document.getElementById('tw').appendChild(el);
+  setTimeout(()=>el.remove(),3200);
+}
+
+// ── API ────────────────────────────────────────────────
+async function api(url,opts={}){ const r=await fetch(url,opts); if(!r.ok) throw new Error(await r.text()); return r.json(); }
+
+// ── Upload tabs ────────────────────────────────────────
+function swTab(pre,mode,el){
+  el.parentElement.querySelectorAll('.utab').forEach(t=>t.classList.remove('active')); el.classList.add('active');
+  const tp={proto:{t:'proto-tp',f:'proto-fp'},pat:{t:'pat-tp',f:'pat-fp'}};
+  document.getElementById(tp[pre].t).style.display=mode==='text'?'block':'none';
+  document.getElementById(tp[pre].f).style.display=mode==='file'?'block':'none';
+}
+function dov(e,id){e.preventDefault();document.getElementById(id).classList.add('over')}
+function dof(e,fi,dz){
+  e.preventDefault(); document.getElementById(dz).classList.remove('over');
+  const f=e.dataTransfer.files[0];
+  if(f){const dt=new DataTransfer();dt.items.add(f);document.getElementById(fi).files=dt.files;fc(fi,fi.replace('-fi','-fn'));}
+}
+function fc(fi,fn){ const f=document.getElementById(fi).files[0]; if(f) document.getElementById(fn).textContent='✓ '+f.name; }
+function tgl(id){ document.getElementById(id).classList.toggle('open'); }
+
+// ── Confidence bars ────────────────────────────────────
+function renderConf(cid,conf,snips={}){
+  const el=document.getElementById(cid); if(!el) return;
+  el.innerHTML=Object.entries(conf).filter(([k])=>k!=='overall').map(([k,v])=>{
+    const cls=v>=75?'hi':v>=50?'me':'lo';
+    const col=v>=75?'var(--green)':v>=50?'var(--yellow)':'var(--red)';
+    const snip=snips[k]?`<div class="sw"><span class="si">◎ src</span><div class="stip">${esc(snips[k])}</div></div>`:'';
+    return `<div class="crow"><div class="clbl">${k}</div><div class="cbw"><div class="cbar ${cls}" style="width:${v}%"></div></div><div class="cv" style="color:${col}">${v}%</div>${snip}</div>`;
+  }).join('');
+  if(conf.overall!==undefined){
+    const v=conf.overall,cls=v>=75?'hi':v>=50?'me':'lo',col=v>=75?'var(--green)':v>=50?'var(--yellow)':'var(--red)';
+    el.insertAdjacentHTML('beforeend',`<div style="border-top:1px solid var(--border);margin-top:5px;padding-top:5px"><div class="crow"><div class="clbl" style="font-weight:700;color:var(--text)">OVERALL</div><div class="cbw"><div class="cbar ${cls}" style="width:${v}%"></div></div><div class="cv" style="font-weight:700;color:${col}">${v}%</div></div></div>`);
+  }
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+// ── Stats ──────────────────────────────────────────────
+async function loadStats(){
+  try{
+    const s=await api('/stats');
+    document.getElementById('st-p').textContent=s.patients;
+    document.getElementById('st-pr').textContent=s.protocols;
+    document.getElementById('st-a').textContent=s.active_alerts;
+    document.getElementById('st-h').textContent=s.high_severity;
+    document.getElementById('st-au').textContent=s.audit_entries;
+    const nb=document.getElementById('nb-a');
+    nb.textContent=s.active_alerts;
+    nb.className='nb'+(s.active_alerts===0?' ok':'');
+  }catch(e){}
+}
+
+// ── Dashboard ──────────────────────────────────────────
+async function loadDash(){
+  await loadStats();
+  try{
+    const al=await api('/alerts');
+    const el=document.getElementById('dash-al');
+    el.innerHTML=al.slice(0,4).map(a=>`<div class="ai ${a.severity}" style="margin-bottom:6px"><div class="adot"></div><div class="ab"><div style="font-size:12px;font-weight:500">${esc(a.message)}</div><div class="atm">${ft(a.timestamp)}</div></div><span class="sp ${a.severity}">${a.severity}</span></div>`).join('')||'<div class="empty"><div class="ei">🔔</div>No alerts</div>';
+  }catch(e){}
+  try{
+    const lg=await api('/security-log');
+    const el=document.getElementById('dash-lg');
+    el.innerHTML=`<table><tbody>${lg.slice(0,6).map(l=>`<tr><td style="font-weight:600">${l.user}</td><td style="color:var(--muted)">${l.action}</td><td><span class="bd b${rc(l.risk)}">${l.risk}</span></td></tr>`).join('')}</tbody></table>`||'<div class="empty"><div class="ei">📋</div>No activity</div>';
+  }catch(e){}
+}
+
+// ── Protocol ───────────────────────────────────────────
+async function uploadProtocol(){
+  const user=document.getElementById('proto-user').value||'analyst';
+  const btn=document.getElementById('proto-btn');
+  btn.disabled=true;btn.textContent='⏳ Parsing…';
+  try{
+    let res;
+    const fi=document.getElementById('proto-fi');
+    const isFile=document.getElementById('proto-fp').style.display!=='none'&&fi.files[0];
+    if(isFile){
+      const fd=new FormData();fd.append('file',fi.files[0]);fd.append('user',user);
+      res=await(await fetch('/upload-protocol',{method:'POST',body:fd})).json();
+    } else {
+      const text=document.getElementById('proto-txt').value.trim();
+      if(!text){toast('Please enter protocol text','e');return;}
+      res=await api('/upload-protocol',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,user})});
+    }
+    const d=res.data;
+    document.getElementById('proto-rc').style.display='block';
+    document.getElementById('proto-ttl').textContent=d.title;
+    document.getElementById('proto-ph').innerHTML=`<span class="phase-t">${d.phase}</span>`;
+    renderConf('proto-cb',d.confidence);
+    document.getElementById('proto-crit').innerHTML=`
+      <div class="pb"><div class="pbt">✅ Inclusion <span style="margin-left:auto;font-size:8px;padding:1px 5px;border-radius:10px;background:rgba(16,185,129,.15);color:var(--green)">${d.confidence.inclusion}%</span></div><ul class="pl">${d.inclusion.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>
+      <div class="pb"><div class="pbt">🚫 Exclusion <span style="margin-left:auto;font-size:8px;padding:1px 5px;border-radius:10px;background:rgba(239,68,68,.12);color:var(--red)">${d.confidence.exclusion}%</span></div><ul class="pl">${d.exclusion.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>
+      <div class="pb" style="grid-column:1/-1"><div class="pbt">📅 Visit Schedule <span style="margin-left:auto;font-size:8px;padding:1px 5px;border-radius:10px;background:rgba(245,158,11,.12);color:var(--yellow)">${d.confidence.schedule}%</span></div><ul class="pl" style="display:grid;grid-template-columns:1fr 1fr">${d.schedule.map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`;
+    document.getElementById('proto-ep').style.display='block';
+    document.getElementById('proto-epl').innerHTML=d.endpoints.map(e=>`<li>${esc(e)}</li>`).join('');
+    toast('Protocol parsed · confidence '+d.confidence.overall+'%','s');
+    loadStats();
+  }catch(err){toast('Error: '+err.message,'e');}
+  finally{btn.disabled=false;btn.textContent='▶ Parse Protocol';}
+}
+
+// ── Patient ────────────────────────────────────────────
+async function uploadPatient(){
+  const user=document.getElementById('pat-user').value||'nurse';
+  const btn=document.getElementById('pat-btn');
+  btn.disabled=true;btn.textContent='⏳ Processing…';
+  try{
+    let r;
+    const fi=document.getElementById('pat-fi');
+    const isFile=document.getElementById('pat-fp').style.display!=='none'&&fi.files[0];
+    if(isFile){
+      const fd=new FormData();fd.append('file',fi.files[0]);fd.append('user',user);
+      r=await(await fetch('/upload-patient',{method:'POST',body:fd})).json();
+    } else {
+      const text=document.getElementById('pat-txt').value.trim();
+      if(!text){toast('Please enter patient data','e');return;}
+      r=await api('/upload-patient',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,user})});
+    }
+    // PHI
+    const phiC=document.getElementById('phi-c');
+    if(r.phi_detected?.length){
+      phiC.style.display='block';
+      document.getElementById('phi-items').innerHTML=r.phi_detected.map(p=>`<div class="phi"><div class="phi-t">${p.type}</div><div class="phi-v">${esc(p.value)}</div>${p.snippet?`<div class="phi-s">${esc(p.snippet)}</div>`:''}</div>`).join('');
+    } else phiC.style.display='none';
+    // Fields
+    document.getElementById('fld-c').style.display='block';
+    renderConf('pat-cb',r.confidence,r.snippets||{});
+    document.getElementById('fld-tb').innerHTML=Object.entries(r.fields).map(([k,v])=>`<tr><td style="color:var(--muted);width:35%">${k}</td><td style="font-weight:500">${v!==null?esc(String(v)):'<span style="color:var(--muted)">—</span>'}</td><td style="font-size:9px;color:var(--muted)">${r.confidence[k]||0}%</td></tr>`).join('');
+    // Issues
+    const issC=document.getElementById('iss-c');
+    if(r.issues?.length){
+      issC.style.display='block';
+      document.getElementById('iss-list').innerHTML=r.issues.map(i=>`<div class="ai ${i.severity}"><div class="adot"></div><div class="ab"><div class="am"><span class="atype">${i.field}</span>${i.gcp_ref?`<span class="gcpref" title="${esc(i.rule||'')}">${esc(i.gcp_ref)}</span>`:''}</div><div class="amsg">${esc(i.message)}</div>${i.rule?`<div class="arule">${esc(i.rule)}</div>`:''}</div><span class="sp ${i.severity}">${i.severity}</span></div>`).join('');
+    } else issC.style.display='none';
+    // Redacted
+    document.getElementById('red-c').style.display='block';
+    document.getElementById('red-pre').textContent=r.redacted;
+    toast(`Processed · ${r.phi_detected?.length||0} PHI · ${r.issues?.length||0} issues`,'s');
+    loadStats();
+  }catch(err){toast('Error: '+err.message,'e');}
+  finally{btn.disabled=false;btn.textContent='▶ Process Record';}
+}
+
+// ── Data table ─────────────────────────────────────────
+async function loadData(){
+  const rows=await api('/structured-data');
+  const tb=document.getElementById('data-tb');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="9" class="empty">No records</td></tr>';return;}
+  tb.innerHTML=rows.map(r=>{
+    let c=0;try{c=JSON.parse(r.confidence||'{}').overall||0;}catch{}
+    const cc=c>=75?'bg2':c>=50?'by':'br2';
+    return `<tr>
+      <td style="color:var(--muted)">${r.id}</td>
+      <td><strong>${esc(r.patient_id||'—')}</strong></td>
+      <td class="ec" onclick="openEdit(${r.id},'age','${r.age||''}')">${r.age??'—'}</td>
+      <td class="ec" onclick="openEdit(${r.id},'bp','${r.bp||''}')">${r.bp??'—'}</td>
+      <td class="ec" onclick="openEdit(${r.id},'drug','${esc(r.drug||'')}')">${r.drug??'—'}</td>
+      <td class="ec" onclick="openEdit(${r.id},'dosage','${r.dosage||''}')">${r.dosage??'—'}</td>
+      <td><span class="bd bc">${(r.source||'text').toUpperCase()}</span></td>
+      <td><span class="bd ${cc}">${c}%</span></td>
+      <td style="color:var(--muted);font-size:10px">${ft(r.created_at)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Inline edit ────────────────────────────────────────
+function openEdit(id,field,cur){
+  editSt={id,field};
+  document.getElementById('emod-f').textContent=field;
+  document.getElementById('emod-v').value=cur;
+  document.getElementById('emod-r').value='';
+  document.getElementById('emod').style.display='flex';
+}
+function closeEdit(){document.getElementById('emod').style.display='none';}
+async function submitEdit(){
+  const {id,field}=editSt;
+  const value=document.getElementById('emod-v').value;
+  const reason=document.getElementById('emod-r').value.trim();
+  const user=document.getElementById('emod-u').value||'editor';
+  if(!reason){toast('Reason required — GCP mandate','e');return;}
+  try{
+    await api(`/patient/${id}/edit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({field,value,user,reason})});
+    closeEdit();loadData();loadStats();
+    toast(`${field} updated — audit recorded`,'s');
+  }catch(e){toast('Edit failed: '+e.message,'e');}
+}
+
+// ── Alerts ─────────────────────────────────────────────
+async function loadAlerts(){allAlerts=await api('/alerts');renderAlerts(allAlerts);}
+function renderAlerts(list){
+  const el=document.getElementById('al-list');
+  const ac=list.filter(a=>!a.resolved);
+  if(!ac.length){el.innerHTML='<div class="empty"><div class="ei">✅</div>All clear</div>';return;}
+  el.innerHTML=ac.map(a=>`<div class="ai ${a.severity}" id="al${a.id}"><div class="adot"></div><div class="ab" style="flex:1"><div class="am"><span class="atype">${a.alert_type}</span>${a.patient_id?`<span style="font-size:9px;font-family:var(--mono);color:var(--muted2)">${a.patient_id}</span>`:''}</div><div class="amsg">${esc(a.message)}</div><div class="atm">${ft(a.timestamp)}</div></div><span class="sp ${a.severity}">${a.severity}</span><button class="btn bg btn-sm" onclick="resolveA(${a.id})">✓</button></div>`).join('');
+}
+function filtA(t,el){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');renderAlerts(t==='all'?allAlerts:allAlerts.filter(a=>a.alert_type===t));}
+async function resolveA(id){await api(`/alerts/resolve/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:'reviewer'})});await loadAlerts();loadStats();toast('Alert resolved','s');}
+
+// ── Security ───────────────────────────────────────────
+async function loadSec(){
+  const logs=await api('/security-log');
+  const tb=document.getElementById('sec-tb');
+  if(!logs.length){tb.innerHTML='<tr><td colspan="5" class="empty">No activity</td></tr>';return;}
+  tb.innerHTML=logs.map(l=>`<tr style="border-left:2px solid var(--${l.risk==='High'?'red':l.risk==='Medium'?'yellow':'green'})"><td><strong>${l.user}</strong></td><td>${l.action}</td><td style="color:var(--muted)">${l.ip}</td><td style="color:var(--muted);font-size:10px">${ft(l.timestamp)}</td><td><span class="bd b${rc(l.risk)}">${l.risk}</span></td></tr>`).join('');
+}
+
+// ── Risk ───────────────────────────────────────────────
+async function checkRisk(){
+  const user=document.getElementById('risk-u').value||'admin';
+  const r=await api(`/risk-score?user=${user}`);
+  document.getElementById('risk-res').style.display='block';
+  const rng=document.getElementById('risk-rng');
+  rng.textContent=r.risk;rng.className=`rr ${r.risk}`;
+  const rv=document.getElementById('risk-v');
+  rv.textContent=r.risk;
+  rv.style.color=r.risk==='High'?'var(--red)':r.risk==='Medium'?'var(--yellow)':'var(--green)';
+  document.getElementById('risk-s').textContent=`${r.recent_10min} actions in 10 min · ${r.total_actions} total`;
+}
+
+// ── Audit ──────────────────────────────────────────────
+async function loadAudit(){
+  const rows=await api('/audit-trail');
+  const el=document.getElementById('audit-list');
+  if(!rows.length){el.innerHTML='<div class="empty"><div class="ei">▣</div>No entries</div>';return;}
+  el.innerHTML=rows.map(a=>`<div class="ait"><div class="atm2">${ft(a.timestamp)}</div><div><div class="aact"><strong>${a.changed_by}</strong> changed <strong>${a.field}</strong> on ${a.record_type} #${a.record_id}</div>${(a.old_value&&a.new_value&&a.old_value!=='None')?`<div class="aba"><span class="abb">${esc(a.old_value)}</span><span style="color:var(--muted)">→</span><span class="aba2">${esc(a.new_value)}</span></div>`:''} ${a.reason?`<div class="areason">Reason: ${esc(a.reason)}</div>`:''}</div></div>`).join('');
+}
+
+// ── Samples ────────────────────────────────────────────
+function sampleProto(){
+  document.getElementById('proto-txt').value=`Clinical Trial Protocol: CardioShield Phase III Study in Resistant Hypertension\n\nTrial: CardioShield Efficacy & Safety in Adults with Resistant Hypertension\nPhase: Phase III\n\nObjectives and Endpoints:\n- Primary: Reduction in systolic BP at 12 weeks\n- Secondary: Safety and tolerability at 24 weeks\n\nInclusion Criteria:\n- Age 30 to 70 years\n- Diagnosed resistant hypertension (BP > 140/90 on 3+ medications)\n- Stable antihypertensive therapy for 4 weeks\n- Written informed consent\n\nExclusion Criteria:\n- Pregnant or breastfeeding\n- Severe renal impairment (eGFR < 30)\n- Prior allergy to CardioShield\n- Active malignancy within 5 years\n\nVisit Schedule:\n- Week 0: Screening and baseline\n- Week 2: Safety monitoring\n- Week 4: Dose titration\n- Week 8: Intermediate assessment\n- Week 12: Primary endpoint\n- Week 24: Long-term follow-up`;
+  swTab('proto','text',document.querySelector('#sec-protocol .utab'));
+}
+
+function samplePat(t){
+  const s={
+    ok:`Patient ID: PT-2024-099\nAge: 47\nBlood Pressure: 138/88\nDrug: CardioShield\nDosage: 100\nGender: Male\nSite: AIIMS Delhi\nVisit: Week 4`,
+    bad:`Patient ID: PT-2024-100\nName: Rajesh Kumar\nAge: -3\nBlood Pressure: 210/130\nDrug: CardioShield\nDosage: 12000\nPhone: 91-99876-54321\nEmail: rajesh.kumar@gmail.com\nSite: NIMHANS Bengaluru`
+  };
+  document.getElementById('pat-txt').value=s[t];
+  if(t==='bad') toast('Bad sample loaded — PHI + critical inconsistencies expected','i');
+  swTab('pat','text',document.querySelector('#sec-patient .utab'));
+}
+
+// ── Utils ──────────────────────────────────────────────
+function ft(ts){if(!ts)return'—';try{return new Date(ts).toLocaleString('en-IN',{dateStyle:'short',timeStyle:'short'});}catch{return ts;}}
+function rc(r){return r==='High'?'r2':r==='Medium'?'y':'g2'}
+
+async function refreshAll(){
+  await loadStats();
+  const a=document.querySelector('.section.active');
+  if(a){const id=a.id.replace('sec-','');
+    if(id==='dashboard')loadDash();
+    if(id==='data')loadData();
+    if(id==='alerts')loadAlerts();
+    if(id==='security')loadSec();
+    if(id==='audit')loadAudit();
+  }
+  toast('Refreshed','s');
+}
+
+// ── Clock ──────────────────────────────────────────────
+setInterval(()=>{const el=document.getElementById('clk');if(el)el.textContent=new Date().toLocaleTimeString('en-IN');},1000);
+
+// ── Init ───────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{loadDash();setInterval(loadStats,20000);});
+</script>
+</body>
+</html>
